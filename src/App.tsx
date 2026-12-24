@@ -12,11 +12,16 @@ import {
   ChatMessage, 
   RegistrationDetails, 
   TimelineNode,
-  RegistrationApplication
+  RegistrationApplication,
+  EnterpriseServiceType,
+  CustodyInfoData
 } from './types';
 import { 
   INITIAL_SURVEY_DATA, 
+  INITIAL_CUSTODY_INFO,
   generatePlanFromSurvey, 
+  generateCustodyPlan,
+  getAutoCustodyAddons,
   INITIAL_REGISTRATION_DETAILS, 
   INITIAL_CHAT_MESSAGES, 
   INITIAL_TIMELINE_NODES 
@@ -24,6 +29,8 @@ import {
 import { TopNavbar } from './components/TopNavbar';
 import { SurveyStep } from './components/SurveyStep';
 import { ProposalStep } from './components/ProposalStep';
+import { CustodyInfoStep } from './components/CustodyInfoStep';
+import { CustodyProposalStep } from './components/CustodyProposalStep';
 import { AgreementAndPaymentStep } from './components/AgreementAndPaymentStep';
 import { ServiceGroupStep } from './components/ServiceGroupStep';
 import { RegistrationDetailsStep } from './components/RegistrationDetailsStep';
@@ -38,6 +45,7 @@ const createDefaultApplication = (id?: string, companyName?: string): Registrati
 
   return {
     id: appId,
+    serviceType: 'registration',
     companyName: companyName || '云帆盛景出海跨境科技（深圳）有限公司',
     createdAt: new Date().toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' }) + ' 10:00',
     currentStep: 'survey',
@@ -124,12 +132,54 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // 2. Add new application
-  const handleAddNewApplication = () => {
+  // 2. Add new application (新注册企业 or 企业托管)
+  const handleAddNewApplication = (serviceType: EnterpriseServiceType = 'registration') => {
     const newCount = applications.length + 1;
     const newId = 'app-' + Date.now();
+
+    if (serviceType === 'custody') {
+      const initCustody: CustodyInfoData = { ...INITIAL_CUSTODY_INFO };
+      const initCustodyPlan = generateCustodyPlan(initCustody, 'custody_worry_free_small');
+      const custodyApp: RegistrationApplication = {
+        id: newId,
+        serviceType: 'custody',
+        companyName: `企业托管（主体 ${newCount}）`,
+        createdAt:
+          new Date().toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' }) +
+          ' ' +
+          new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+        currentStep: 'survey',
+        unlockedSteps: ['survey', 'proposal'],
+        survey: JSON.parse(JSON.stringify(INITIAL_SURVEY_DATA)),
+        custodyInfo: initCustody,
+        plan: initCustodyPlan,
+        order: {
+          orderNo: 'CST' + new Date().getFullYear() + '09' + Math.floor(100000 + Math.random() * 900000),
+          createdAt: new Date().toLocaleString('zh-CN', { hour12: false }),
+          amount: initCustodyPlan.finalPrice,
+          paymentMethod: 'wechat',
+          status: 'pending',
+          contactName: '',
+          contactPhone: '',
+          receiptNumber: 'RCP-' + Math.floor(10000000 + Math.random() * 90000000),
+          invoiceTitle: '企业'
+        },
+        messages: JSON.parse(JSON.stringify(INITIAL_CHAT_MESSAGES)),
+        details: JSON.parse(JSON.stringify(INITIAL_REGISTRATION_DETAILS)),
+        isDetailsSubmitted: false,
+        isAgreementSigned: false,
+        timeline: JSON.parse(JSON.stringify(INITIAL_TIMELINE_NODES))
+      };
+
+      setApplications(prev => [...prev, custodyApp]);
+      setCurrentAppId(newId);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     const newApp: RegistrationApplication = {
       id: newId,
+      serviceType: 'registration',
       companyName: `新创企业设立（主体 ${newCount}）`,
       createdAt: new Date().toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' }) + ' ' + new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
       currentStep: 'survey',
@@ -283,6 +333,43 @@ export default function App() {
           ...prev.order,
           amount: generated.finalPrice,
           contactPhone: verifiedPhone || prev.order.contactPhone
+        },
+        currentStep: 'proposal',
+        unlockedSteps: prev.unlockedSteps.includes('proposal') ? prev.unlockedSteps : [...prev.unlockedSteps, 'proposal']
+      };
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Custody Step 1: Submit Custody Info -> Generate Custody Proposal (零申报 / 全年无忧)
+  const handleCustodyInfoSubmit = () => {
+    updateActiveApp(prev => {
+      const custody = prev.custodyInfo || INITIAL_CUSTODY_INFO;
+      const preferredTier =
+        prev.plan?.selectedTier === 'custody_zero'
+          ? 'custody_zero'
+          : custody.taxpayerType === '一般纳税人'
+          ? 'custody_worry_free_general'
+          : 'custody_worry_free_small';
+      const autoAddons = getAutoCustodyAddons(custody);
+      const generated = generateCustodyPlan(
+        custody,
+        preferredTier,
+        preferredTier === 'custody_zero' ? autoAddons : []
+      );
+      const updatedName = custody.companyName.trim() || prev.companyName;
+
+      return {
+        ...prev,
+        companyName: updatedName,
+        plan: generated,
+        order: {
+          ...prev.order,
+          amount: generated.finalPrice,
+          contactName: custody.contactName.trim() || prev.order.contactName,
+          contactPhone: custody.contactPhone.trim() || prev.order.contactPhone,
+          invoiceEmail: custody.contactEmail.trim() || prev.order.invoiceEmail,
+          invoiceTitle: custody.companyName.trim() || prev.order.invoiceTitle
         },
         currentStep: 'proposal',
         unlockedSteps: prev.unlockedSteps.includes('proposal') ? prev.unlockedSteps : [...prev.unlockedSteps, 'proposal']
@@ -476,7 +563,27 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="relative z-10 flex-1">
-        {activeApp.currentStep === 'survey' && (
+        {activeApp.currentStep === 'survey' && activeApp.serviceType === 'custody' && (
+          <CustodyInfoStep
+            key={activeApp.id + '-custody-info'}
+            custodyInfo={activeApp.custodyInfo || INITIAL_CUSTODY_INFO}
+            onChange={(nextCustody) => {
+              updateActiveApp(prev => ({
+                ...prev,
+                custodyInfo: nextCustody,
+                companyName: nextCustody.companyName.trim() || prev.companyName
+              }));
+            }}
+            onSubmit={handleCustodyInfoSubmit}
+            onDiscardCurrentService={
+              activeApp.order.status !== 'paid'
+                ? () => handleDiscardApplication(activeApp.id)
+                : undefined
+            }
+          />
+        )}
+
+        {activeApp.currentStep === 'survey' && activeApp.serviceType !== 'custody' && (
           <SurveyStep
             key={activeApp.id + '-survey'}
             survey={activeApp.survey}
@@ -488,7 +595,28 @@ export default function App() {
           />
         )}
 
-        {activeApp.currentStep === 'proposal' && (
+        {activeApp.currentStep === 'proposal' && activeApp.serviceType === 'custody' && (
+          <CustodyProposalStep
+            key={activeApp.id + '-custody-proposal'}
+            custodyInfo={activeApp.custodyInfo || INITIAL_CUSTODY_INFO}
+            plan={activeApp.plan}
+            onUpdatePlan={(newPlan) => {
+              updateActiveApp(prev => ({
+                ...prev,
+                plan: newPlan,
+                order: { ...prev.order, amount: newPlan.finalPrice }
+              }));
+            }}
+            onProceed={() => handleProposalProceed(activeApp.custodyInfo?.contactPhone)}
+            onBack={() => {
+              updateActiveApp(prev => ({ ...prev, currentStep: 'survey' }));
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onDiscardCurrentService={() => handleDiscardApplication(activeApp.id)}
+          />
+        )}
+
+        {activeApp.currentStep === 'proposal' && activeApp.serviceType !== 'custody' && (
           <ProposalStep
             key={activeApp.id + '-proposal'}
             plan={activeApp.plan}
@@ -510,12 +638,24 @@ export default function App() {
           />
         )}
 
-        {activeApp.currentStep === 'agreement' && (
+        {(activeApp.currentStep === 'agreement' || activeApp.currentStep === 'payment') && (
           <AgreementAndPaymentStep
-            key={activeApp.id + '-agreement'}
+            key={activeApp.id + '-' + activeApp.currentStep}
+            serviceType={activeApp.serviceType || 'registration'}
+            custodyInfo={activeApp.custodyInfo}
             plan={activeApp.plan}
             order={activeApp.order}
             isDetailsSubmitted={activeApp.isDetailsSubmitted}
+            isAgreementSigned={Boolean(activeApp.isAgreementSigned)}
+            agreementSignedAt={activeApp.agreementSignedAt}
+            onSignAgreement={() => {
+              const signedAt = new Date().toLocaleString('zh-CN', { hour12: false });
+              updateActiveApp(prev => ({
+                ...prev,
+                isAgreementSigned: true,
+                agreementSignedAt: signedAt
+              }));
+            }}
             onUpdateOrder={(orderUpdater) => {
               updateActiveApp(prev => ({
                 ...prev,
@@ -524,28 +664,10 @@ export default function App() {
             }}
             onPaymentSuccess={handlePaymentSuccess}
             onProceedToFillDetails={handleProceedToFillDetails}
-            onBack={() => {
-              updateActiveApp(prev => ({ ...prev, currentStep: 'proposal' }));
+            onEditCustodyInfo={() => {
+              updateActiveApp(prev => ({ ...prev, currentStep: 'survey' }));
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            onDiscardCurrentService={() => handleDiscardApplication(activeApp.id)}
-          />
-        )}
-
-        {activeApp.currentStep === 'payment' && (
-          <AgreementAndPaymentStep
-            key={activeApp.id + '-payment'}
-            plan={activeApp.plan}
-            order={activeApp.order}
-            isDetailsSubmitted={activeApp.isDetailsSubmitted}
-            onUpdateOrder={(orderUpdater) => {
-              updateActiveApp(prev => ({
-                ...prev,
-                order: typeof orderUpdater === 'function' ? orderUpdater(prev.order) : orderUpdater
-              }));
-            }}
-            onPaymentSuccess={handlePaymentSuccess}
-            onProceedToFillDetails={handleProceedToFillDetails}
             onBack={() => {
               updateActiveApp(prev => ({ ...prev, currentStep: 'proposal' }));
               window.scrollTo({ top: 0, behavior: 'smooth' });

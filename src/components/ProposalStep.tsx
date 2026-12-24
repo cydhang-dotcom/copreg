@@ -53,15 +53,17 @@ export const ProposalStep: React.FC<ProposalStepProps> = ({
   onUpdatePlan,
   onDiscardCurrentService
 }) => {
-  // Service tiers: 'bundle_small' (default) | 'bundle_general' | 'standard'
-  const initialTier: ServiceTierType = 
+  // Service tiers for company registration: 'bundle_small' (default) | 'bundle_general' | 'standard'
+  type RegistrationTierType = 'standard' | 'bundle_small' | 'bundle_general';
+
+  const initialTier: RegistrationTierType = 
     plan.selectedTier === 'standard' 
       ? 'standard' 
       : plan.selectedTier === 'bundle_general' 
       ? 'bundle_general' 
       : 'bundle_small';
 
-  const [selectedTier, setSelectedTier] = useState<ServiceTierType>(initialTier);
+  const [selectedTier, setSelectedTier] = useState<RegistrationTierType>(initialTier);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
   const [selectedAddons, setSelectedAddons] = useState<string[]>(() => {
     // 企业注册服务：默认不勾选自选服务；全年无忧套餐已全部内置必选和默认服务
@@ -108,7 +110,7 @@ export const ProposalStep: React.FC<ProposalStepProps> = ({
   };
 
   // Handler to switch tier
-  const handleTierSelect = (tier: ServiceTierType) => {
+  const handleTierSelect = (tier: RegistrationTierType) => {
     setSelectedTier(tier);
     // 企业注册服务：保留有效自选项；全年无忧套餐：已全部内置必选/默认服务，无需外挂自选项
     let nextAddons: string[];

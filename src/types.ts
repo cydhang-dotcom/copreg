@@ -33,7 +33,32 @@ export interface QuotationItem {
   tag?: string;
 }
 
-export type ServiceTierType = 'standard' | 'bundle_small' | 'bundle_general';
+export type EnterpriseServiceType = 'registration' | 'custody';
+
+export type AssistStatus3 = '已完成' | '未完成，需协助办理' | '未完成，自行办理';
+export type AssistStatus4 = '已完成' | '未完成，需协助办理' | '未完成，自行办理' | '暂不需要';
+export type CustodyTaxType = '小规模纳税人' | '一般纳税人' | '尚未确认';
+
+export interface CustodyInfoData {
+  companyName: string;
+  contactName: string;
+  contactPhone: string;
+  contactEmail: string;
+  contactAddress: string;
+  bankAccountStatus: AssistStatus3 | '';
+  taxRegistrationStatus: AssistStatus3 | '';
+  taxpayerType: CustodyTaxType | '';
+  socialSecurityStatus: AssistStatus4 | '';
+  housingFundStatus: AssistStatus4 | '';
+}
+
+export type ServiceTierType =
+  | 'standard'
+  | 'bundle_small'
+  | 'bundle_general'
+  | 'custody_zero'
+  | 'custody_worry_free_small'
+  | 'custody_worry_free_general';
 
 export interface OptionalAddonService {
   id: string;
@@ -177,16 +202,20 @@ export interface TimelineNode {
 
 export interface RegistrationApplication {
   id: string;
+  serviceType?: EnterpriseServiceType;
   companyName: string;
   createdAt: string;
   currentStep: ProcessStep;
   unlockedSteps: ProcessStep[];
   survey: SurveyData;
+  custodyInfo?: CustodyInfoData;
   plan: RegistrationPlan;
   order: PaymentOrder;
   messages: ChatMessage[];
   details: RegistrationDetails;
   isDetailsSubmitted: boolean;
+  isAgreementSigned?: boolean;
+  agreementSignedAt?: string;
   timeline: TimelineNode[];
   isDiscarded?: boolean;
 }
