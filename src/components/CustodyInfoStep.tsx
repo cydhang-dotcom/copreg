@@ -59,11 +59,14 @@ export const CustodyInfoStep: React.FC<CustodyInfoStepProps> = ({
   };
 
   const isClientInfoDone = Boolean(
-    custodyInfo.companyName.trim() &&
-    custodyInfo.contactName.trim() &&
-    custodyInfo.contactPhone.trim() &&
-    custodyInfo.contactEmail.trim() &&
-    custodyInfo.contactAddress.trim()
+    (custodyInfo.companyName || '').trim() &&
+    (custodyInfo.contactName || '').trim() &&
+    (custodyInfo.contactPhone || '').trim() &&
+    (custodyInfo.contactEmail || '').trim() &&
+    (custodyInfo.contactAddress || '').trim() &&
+    (custodyInfo.legalRepName || '').trim() &&
+    (custodyInfo.legalRepIdCard || '').trim() &&
+    (custodyInfo.legalRepPhone || '').trim()
   );
 
   const isStatusConfirmDone = Boolean(
@@ -84,24 +87,37 @@ export const CustodyInfoStep: React.FC<CustodyInfoStepProps> = ({
   const validateAndSubmit = () => {
     const nextErrors: Record<string, string> = {};
 
-    if (!custodyInfo.companyName.trim()) {
+    if (!(custodyInfo.companyName || '').trim()) {
       nextErrors.companyName = '请填写委托方（企业名称）';
     }
-    if (!custodyInfo.contactName.trim()) {
+    if (!(custodyInfo.contactName || '').trim()) {
       nextErrors.contactName = '请填写联系人姓名';
     }
-    if (!custodyInfo.contactPhone.trim()) {
+    if (!(custodyInfo.contactPhone || '').trim()) {
       nextErrors.contactPhone = '请填写联系电话';
     } else if (!/^[0-9+\-\s]{7,20}$/.test(custodyInfo.contactPhone.trim())) {
       nextErrors.contactPhone = '请输入有效的联系电话';
     }
-    if (!custodyInfo.contactEmail.trim()) {
+    if (!(custodyInfo.contactEmail || '').trim()) {
       nextErrors.contactEmail = '请填写联系邮箱（用于接收报表与回执）';
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(custodyInfo.contactEmail.trim())) {
       nextErrors.contactEmail = '请输入有效的电子邮箱格式';
     }
-    if (!custodyInfo.contactAddress.trim()) {
+    if (!(custodyInfo.contactAddress || '').trim()) {
       nextErrors.contactAddress = '请填写联系地址';
+    }
+    if (!(custodyInfo.legalRepName || '').trim()) {
+      nextErrors.legalRepName = '请填写法人姓名';
+    }
+    if (!(custodyInfo.legalRepIdCard || '').trim()) {
+      nextErrors.legalRepIdCard = '请填写法人身份证号';
+    } else if (!/^[0-9A-Za-z]{15,18}$/.test(custodyInfo.legalRepIdCard.trim())) {
+      nextErrors.legalRepIdCard = '请输入有效的 15~18 位身份证号码';
+    }
+    if (!(custodyInfo.legalRepPhone || '').trim()) {
+      nextErrors.legalRepPhone = '请填写法人手机号';
+    } else if (!/^[0-9+\-\s]{7,20}$/.test(custodyInfo.legalRepPhone.trim())) {
+      nextErrors.legalRepPhone = '请输入有效的手机号码';
     }
 
     if (!custodyInfo.bankAccountStatus) {
@@ -124,7 +140,16 @@ export const CustodyInfoStep: React.FC<CustodyInfoStepProps> = ({
       setErrors(nextErrors);
       showToast(`尚有 ${Object.keys(nextErrors).length} 项必填信息待完善`);
       const firstKey = Object.keys(nextErrors)[0];
-      const targetId = ['companyName', 'contactName', 'contactPhone', 'contactEmail', 'contactAddress'].includes(firstKey)
+      const targetId = [
+        'companyName',
+        'contactName',
+        'contactPhone',
+        'contactEmail',
+        'contactAddress',
+        'legalRepName',
+        'legalRepIdCard',
+        'legalRepPhone'
+      ].includes(firstKey)
         ? 'sec-custody-client'
         : 'sec-custody-status';
       document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -322,6 +347,93 @@ export const CustodyInfoStep: React.FC<CustodyInfoStepProps> = ({
               {errors.contactAddress && (
                 <p className="text-xs text-rose-500 mt-1 font-medium">{errors.contactAddress}</p>
               )}
+            </div>
+
+            {/* 法定代表人信息：法人姓名、身份证、手机号 */}
+            <div className="pt-4 border-t border-slate-100 space-y-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-800">法定代表人信息</span>
+                {(custodyInfo.contactName || custodyInfo.contactPhone) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      update({
+                        legalRepName: custodyInfo.contactName || custodyInfo.legalRepName || '',
+                        legalRepPhone: custodyInfo.contactPhone || custodyInfo.legalRepPhone || ''
+                      });
+                      showToast('已同步联系人姓名与手机号至法人信息');
+                    }}
+                    className="text-[11px] font-semibold text-[#1D6C5E] hover:underline cursor-pointer"
+                  >
+                    同联系人信息
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="custody-legal-name" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    法人姓名 <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    id="custody-legal-name"
+                    type="text"
+                    value={custodyInfo.legalRepName || ''}
+                    onChange={(e) => update({ legalRepName: e.target.value })}
+                    placeholder="请输入法定代表人姓名"
+                    className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm outline-none transition-colors bg-white ${
+                      errors.legalRepName
+                        ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-100'
+                        : 'border-slate-200 focus:border-[#36B39E] focus:ring-2 focus:ring-[#E6F7F2]'
+                    }`}
+                  />
+                  {errors.legalRepName && (
+                    <p className="text-xs text-rose-500 mt-1 font-medium">{errors.legalRepName}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="custody-legal-phone" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    法人手机号 <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    id="custody-legal-phone"
+                    type="tel"
+                    value={custodyInfo.legalRepPhone || ''}
+                    onChange={(e) => update({ legalRepPhone: e.target.value })}
+                    placeholder="请输入法定代表人实名手机号"
+                    className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm outline-none transition-colors bg-white tabular-nums ${
+                      errors.legalRepPhone
+                        ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-100'
+                        : 'border-slate-200 focus:border-[#36B39E] focus:ring-2 focus:ring-[#E6F7F2]'
+                    }`}
+                  />
+                  {errors.legalRepPhone && (
+                    <p className="text-xs text-rose-500 mt-1 font-medium">{errors.legalRepPhone}</p>
+                  )}
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label htmlFor="custody-legal-idcard" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    法人身份证号 <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    id="custody-legal-idcard"
+                    type="text"
+                    value={custodyInfo.legalRepIdCard || ''}
+                    onChange={(e) => update({ legalRepIdCard: e.target.value })}
+                    placeholder="请输入法定代表人 18 位身份证号码"
+                    className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm outline-none transition-colors bg-white font-mono tabular-nums ${
+                      errors.legalRepIdCard
+                        ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-100'
+                        : 'border-slate-200 focus:border-[#36B39E] focus:ring-2 focus:ring-[#E6F7F2]'
+                    }`}
+                  />
+                  {errors.legalRepIdCard && (
+                    <p className="text-xs text-rose-500 mt-1 font-medium">{errors.legalRepIdCard}</p>
+                  )}
+                </div>
+              </div>
             </div>
 
             {/* 官方渠道核验备注 */}

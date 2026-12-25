@@ -45,6 +45,9 @@ export interface CustodyInfoData {
   contactPhone: string;
   contactEmail: string;
   contactAddress: string;
+  legalRepName: string;
+  legalRepIdCard: string;
+  legalRepPhone: string;
   bankAccountStatus: AssistStatus3 | '';
   taxRegistrationStatus: AssistStatus3 | '';
   taxpayerType: CustodyTaxType | '';

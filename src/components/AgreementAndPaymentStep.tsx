@@ -123,8 +123,13 @@ export const AgreementAndPaymentStep: React.FC<AgreementAndPaymentStepProps> = (
     order.paymentMethod === 'alipay' ? 'alipay' : 'wechat'
   );
   const [isProcessingCustodyPay, setIsProcessingCustodyPay] = useState(false);
-  const [showCustodyPayDetails, setShowCustodyPayDetails] = useState(false);
+  const [showCustodyPayModal, setShowCustodyPayModal] = useState(false);
   const [signConfirmChecked, setSignConfirmChecked] = useState(true);
+
+  const openCustodyPayModal = (tab: 'scan' | 'bank') => {
+    setCustodyPayTab(tab);
+    setShowCustodyPayModal(true);
+  };
 
   // Bank transfer account details for custody
   const BANK_RECEIVER = {
@@ -197,7 +202,7 @@ export const AgreementAndPaymentStep: React.FC<AgreementAndPaymentStepProps> = (
     setIsProcessingCustodyPay(true);
     setTimeout(() => {
       setIsProcessingCustodyPay(false);
-      setShowCustodyPayDetails(false);
+      setShowCustodyPayModal(false);
 
       const now = new Date().toLocaleString('zh-CN', { hour12: false });
       const updatedOrder: PaymentOrder = {
@@ -1046,14 +1051,38 @@ export const AgreementAndPaymentStep: React.FC<AgreementAndPaymentStepProps> = (
                               </button>
                             )}
 
-                            {/* Custody Step 1 (Paid): Toggle view payment details */}
+                            {/* Custody Step 1: Open Payment Modal (Scan QR / Bank Transfer) */}
+                            {isCustodyPayStep && !isPaid && (
+                              <div className="flex items-center gap-2 shrink-0">
+                                <button
+                                  type="button"
+                                  id="btn-open-custody-scan-modal"
+                                  onClick={() => openCustodyPayModal('scan')}
+                                  className="px-3.5 py-1.5 rounded-xl bg-[#2AA894] hover:bg-[#1D6C5E] text-white font-bold text-xs shadow-sm transition-all cursor-pointer inline-flex items-center gap-1.5 shrink-0"
+                                >
+                                  <QrCode className="w-3.5 h-3.5" />
+                                  <span>扫码支付</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  id="btn-open-custody-bank-modal"
+                                  onClick={() => openCustodyPayModal('bank')}
+                                  className="px-3.5 py-1.5 rounded-xl border border-[#2AA894]/45 bg-[#F2FBF8] hover:bg-[#E4F7F1] text-[#1D6C5E] font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1.5 shrink-0"
+                                >
+                                  <Landmark className="w-3.5 h-3.5" />
+                                  <span>银行对公转账</span>
+                                </button>
+                              </div>
+                            )}
                             {isCustodyPayStep && isPaid && (
                               <button
                                 type="button"
-                                onClick={() => setShowCustodyPayDetails(!showCustodyPayDetails)}
+                                onClick={() =>
+                                  openCustodyPayModal(order.paymentMethod === 'bank' ? 'bank' : 'scan')
+                                }
                                 className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-medium text-xs transition-all cursor-pointer shrink-0"
                               >
-                                {showCustodyPayDetails ? '收起付款说明' : '查看付款/报销说明'}
+                                查看付款/报销说明
                               </button>
                             )}
 
@@ -1102,293 +1131,6 @@ export const AgreementAndPaymentStep: React.FC<AgreementAndPaymentStepProps> = (
                           </div>
                         </div>
 
-                        {/* ===== Custody Step 1 Embedded Payment Panel (Scan QR / Bank Transfer) ===== */}
-                        {isCustodyPayStep && (!isPaid || showCustodyPayDetails) && (
-                          <div className="mt-4 pt-4 border-t border-emerald-200/60">
-                            {/* Payment Method Tabs */}
-                            <div className="grid grid-cols-2 gap-2.5 mb-4">
-                              <button
-                                type="button"
-                                id="tab-custody-pay-scan"
-                                onClick={() => setCustodyPayTab('scan')}
-                                className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
-                                  custodyPayTab === 'scan'
-                                    ? 'border-[#2AA894] bg-white shadow-2xs ring-1 ring-[#2AA894]/25'
-                                    : 'border-slate-200/80 bg-white/70 hover:border-slate-300'
-                                }`}
-                              >
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                  <div
-                                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                                      custodyPayTab === 'scan'
-                                        ? 'bg-[#E6F7F2] text-[#1D6C5E]'
-                                        : 'bg-slate-100 text-slate-500'
-                                    }`}
-                                  >
-                                    <QrCode className="w-4 h-4" />
-                                  </div>
-                                  <div className="min-w-0">
-                                    <div className="text-xs font-bold text-slate-800">扫码支付</div>
-                                    <div className="text-[11px] text-[#1D6C5E] truncate">支持个人垫付后公司报销</div>
-                                  </div>
-                                </div>
-                                <div
-                                  className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
-                                    custodyPayTab === 'scan'
-                                      ? 'border-[#2AA894] bg-[#2AA894] text-white'
-                                      : 'border-slate-300'
-                                  }`}
-                                >
-                                  {custodyPayTab === 'scan' && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                                </div>
-                              </button>
-
-                              <button
-                                type="button"
-                                id="tab-custody-pay-bank"
-                                onClick={() => setCustodyPayTab('bank')}
-                                className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
-                                  custodyPayTab === 'bank'
-                                    ? 'border-[#2AA894] bg-white shadow-2xs ring-1 ring-[#2AA894]/25'
-                                    : 'border-slate-200/80 bg-white/70 hover:border-slate-300'
-                                }`}
-                              >
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                  <div
-                                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                                      custodyPayTab === 'bank'
-                                        ? 'bg-[#E6F7F2] text-[#1D6C5E]'
-                                        : 'bg-slate-100 text-slate-500'
-                                    }`}
-                                  >
-                                    <Landmark className="w-4 h-4" />
-                                  </div>
-                                  <div className="min-w-0">
-                                    <div className="text-xs font-bold text-slate-800">银行对公转账</div>
-                                    <div className="text-[11px] text-slate-500 truncate">查看收款账号与转账备注要求</div>
-                                  </div>
-                                </div>
-                                <div
-                                  className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
-                                    custodyPayTab === 'bank'
-                                      ? 'border-[#2AA894] bg-[#2AA894] text-white'
-                                      : 'border-slate-300'
-                                  }`}
-                                >
-                                  {custodyPayTab === 'bank' && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                                </div>
-                              </button>
-                            </div>
-
-                            {custodyPayTab === 'scan' ? (
-                              /* ===== TAB 1: SCAN QR PAYMENT (REIMBURSABLE) ===== */
-                              <div className="rounded-xl bg-white border border-slate-200/80 p-4 space-y-4">
-                                {/* Reimbursement Info Banner */}
-                                <div className="p-3 rounded-xl bg-[#F4FBF9] border border-[#2AA894]/30 flex items-start gap-2.5 text-xs">
-                                  <Info className="w-4 h-4 text-[#2AA894] shrink-0 mt-0.5" />
-                                  <div className="leading-relaxed text-slate-700">
-                                    <span className="font-bold text-[#1D6C5E]">扫码支付可通过公司报销：</span>
-                                    您可先使用个人微信或支付宝扫码快捷支付，付款完成后平台将提供电子付款回执，并支持开具委托企业抬头的增值税电子发票，方便您直接提交公司财务报销入账。
-                                  </div>
-                                </div>
-
-                                <div className="flex flex-col sm:flex-row items-center gap-5">
-                                  {/* QR Code Preview */}
-                                  <div className="w-36 h-36 bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-center justify-center relative shrink-0">
-                                    <QrCode className="w-28 h-28 text-slate-800" />
-                                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                                      <div className="w-7 h-7 rounded-lg bg-white border border-slate-200 shadow-2xs flex items-center justify-center">
-                                        <span
-                                          className={`text-[11px] font-bold ${
-                                            custodyScanChannel === 'wechat' ? 'text-emerald-600' : 'text-blue-600'
-                                          }`}
-                                        >
-                                          {custodyScanChannel === 'wechat' ? '微' : '支'}
-                                        </span>
-                                      </div>
-                                    </div>
-                                  </div>
-
-                                  <div className="flex-1 w-full space-y-3">
-                                    <div className="flex items-center gap-2">
-                                      <button
-                                        type="button"
-                                        onClick={() => setCustodyScanChannel('wechat')}
-                                        className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
-                                          custodyScanChannel === 'wechat'
-                                            ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
-                                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                                        }`}
-                                      >
-                                        微信扫码
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => setCustodyScanChannel('alipay')}
-                                        className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
-                                          custodyScanChannel === 'alipay'
-                                            ? 'border-blue-500 bg-blue-50 text-blue-700'
-                                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                                        }`}
-                                      >
-                                        支付宝扫码
-                                      </button>
-                                    </div>
-
-                                    <div className="text-xs text-slate-500 space-y-1 tabular-nums">
-                                      <div>
-                                        应付金额：
-                                        <span className="text-base font-black text-[#1D6C5E] ml-1">
-                                          ¥{formatMoney(finalPrice)}.00
-                                        </span>
-                                      </div>
-                                      <div>
-                                        订单编号：<span className="font-mono text-slate-700">{order.orderNo}</span>
-                                      </div>
-                                      <div className="text-[11px] text-slate-400">
-                                        请打开手机{custodyScanChannel === 'wechat' ? '微信' : '支付宝'}扫描左侧二维码完成付款（演示环境可点击下方按钮确认）
-                                      </div>
-                                    </div>
-
-                                    {!isPaid && (
-                                      <button
-                                        type="button"
-                                        id="btn-confirm-custody-scan-pay"
-                                        disabled={isProcessingCustodyPay}
-                                        onClick={() => handleCustodyCompletePayment(custodyScanChannel)}
-                                        className="px-5 py-2 rounded-xl bg-[#2AA894] hover:bg-[#1D6C5E] text-white text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
-                                      >
-                                        <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                                        <span>
-                                          {isProcessingCustodyPay
-                                            ? '正在确认支付结果...'
-                                            : `确认已完成${custodyScanChannel === 'wechat' ? '微信' : '支付宝'}扫码支付（¥${formatMoney(finalPrice)}）`}
-                                        </span>
-                                      </button>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-                            ) : (
-                              /* ===== TAB 2: BANK TRANSFER (ACCOUNT INFO + REMARK REQUIREMENT) ===== */
-                              <div className="rounded-xl bg-white border border-slate-200/80 p-4 space-y-3.5">
-                                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-                                  <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                                    <Landmark className="w-3.5 h-3.5 text-[#2AA894]" />
-                                    <span>对公收款银行账户信息</span>
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      handleCopyText(
-                                        `收款户名：${BANK_RECEIVER.accountName}\n收款账号：${BANK_RECEIVER.accountNo}\n开户银行：${BANK_RECEIVER.bankName}\n联行号：${BANK_RECEIVER.bankCode}\n汇款金额：¥${formatMoney(finalPrice)}.00\n转账备注：${transferRemark}`,
-                                        '已复制全部收款账户及备注信息'
-                                      )
-                                    }
-                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1D6C5E] bg-[#F2FBF8] hover:bg-[#E4F7F1] border border-[#2AA894]/35 px-2.5 py-1 rounded-lg cursor-pointer transition-colors"
-                                  >
-                                    <Copy className="w-3 h-3" />
-                                    <span>一键复制全部信息</span>
-                                  </button>
-                                </div>
-
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs tabular-nums">
-                                  <div className="sm:col-span-2 flex items-center justify-between gap-2 py-1 border-b border-slate-50">
-                                    <span className="text-slate-400 shrink-0">收款户名</span>
-                                    <span className="font-semibold text-slate-800">{BANK_RECEIVER.accountName}</span>
-                                  </div>
-                                  <div className="sm:col-span-2 flex items-center justify-between gap-2 py-1 border-b border-slate-50">
-                                    <span className="text-slate-400 shrink-0">收款账号</span>
-                                    <div className="flex items-center gap-2">
-                                      <span className="font-mono font-bold text-slate-900 text-sm">
-                                        {BANK_RECEIVER.accountNo}
-                                      </span>
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          handleCopyText(
-                                            BANK_RECEIVER.accountNo.replace(/\s+/g, ''),
-                                            '已复制收款银行账号'
-                                          )
-                                        }
-                                        className="text-[11px] text-[#2AA894] hover:underline cursor-pointer"
-                                      >
-                                        复制
-                                      </button>
-                                    </div>
-                                  </div>
-                                  <div className="flex items-center justify-between gap-2 py-1">
-                                    <span className="text-slate-400 shrink-0">开户银行</span>
-                                    <span className="font-medium text-slate-800 text-right">{BANK_RECEIVER.bankName}</span>
-                                  </div>
-                                  <div className="flex items-center justify-between gap-2 py-1">
-                                    <span className="text-slate-400 shrink-0">银行联行号</span>
-                                    <span className="font-mono font-medium text-slate-800">{BANK_RECEIVER.bankCode}</span>
-                                  </div>
-                                  <div className="sm:col-span-2 flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
-                                    <span className="text-slate-400 shrink-0">本次应付金额</span>
-                                    <span className="text-base font-black text-[#1D6C5E]">
-                                      ¥{formatMoney(finalPrice)}.00
-                                    </span>
-                                  </div>
-                                </div>
-
-                                {/* Crucial Transfer Remark Requirement Box */}
-                                <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200/90 space-y-2 text-xs">
-                                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                                    <span className="font-bold text-amber-900 flex items-center gap-1.5">
-                                      <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                                      <span>转账备注填写要求（请务必准确填写，以免无法识别入账）</span>
-                                    </span>
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        handleCopyText(
-                                          transferRemark,
-                                          '已复制标准转账备注，请粘贴至银行汇款附言栏'
-                                        )
-                                      }
-                                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-900 bg-white hover:bg-amber-100/70 border border-amber-300 px-2.5 py-1 rounded-lg cursor-pointer transition-colors"
-                                    >
-                                      <Copy className="w-3 h-3" />
-                                      <span>复制备注内容</span>
-                                    </button>
-                                  </div>
-                                  <div className="px-3 py-2 rounded-lg bg-white border border-amber-200/80 font-mono text-xs font-bold text-slate-800 break-all">
-                                    {transferRemark}
-                                  </div>
-                                  <ul className="list-disc pl-4 space-y-1 text-[11px] text-amber-900/90 leading-relaxed">
-                                    <li>
-                                      汇款时请在网银「附言 / 备注 / 用途」栏准确填写上述<strong>企业全称 + 订单号</strong>（如受字数限制，请至少准确填写订单号 <span className="font-mono font-bold">{order.orderNo}</span>）。
-                                    </li>
-                                    <li>
-                                      请勿留空或仅填写“服务费 / 托管费”，以免财务系统无法自动匹配认领而延迟服务建档；优先建议使用委托企业对公账户付款，若由个人账户代付，备注中务必注明企业全称。
-                                    </li>
-                                  </ul>
-                                </div>
-
-                                {!isPaid && (
-                                  <div className="flex justify-end pt-1">
-                                    <button
-                                      type="button"
-                                      id="btn-confirm-custody-bank-pay"
-                                      disabled={isProcessingCustodyPay}
-                                      onClick={() => handleCustodyCompletePayment('bank')}
-                                      className="px-5 py-2 rounded-xl bg-[#2AA894] hover:bg-[#1D6C5E] text-white text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
-                                    >
-                                      <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                                      <span>
-                                        {isProcessingCustodyPay
-                                          ? '正在登记转账信息...'
-                                          : '我已完成银行转账，提交财务核账'}
-                                      </span>
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        )}
                       </div>
                     );
                   })}
@@ -1440,6 +1182,331 @@ export const AgreementAndPaymentStep: React.FC<AgreementAndPaymentStepProps> = (
               >
                 确认作废
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* ============== MODAL: CUSTODY PAYMENT (QR SCAN / BANK) ============== */}
+      {/* ===================================================================== */}
+      {showCustodyPayModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setShowCustodyPayModal(false)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] flex flex-col p-5 sm:p-6 border border-slate-200/90 shadow-2xl animate-in fade-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-4 shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-[#E6F7F2] text-[#2AA894] flex items-center justify-center">
+                  {custodyPayTab === 'scan' ? (
+                    <QrCode className="w-4 h-4" />
+                  ) : (
+                    <Landmark className="w-4 h-4" />
+                  )}
+                </div>
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                    支付企业托管服务费用
+                  </h3>
+                  <div className="text-[11px] text-slate-400 tabular-nums">
+                    订单号：{order.orderNo} · 应付金额：
+                    <span className="font-bold text-[#1D6C5E]">¥{formatMoney(finalPrice)}.00</span>
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCustodyPayModal(false)}
+                className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 cursor-pointer"
+                aria-label="关闭支付弹窗"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {/* Modal Scrollable Body */}
+            <div className="overflow-y-auto pr-1 flex-1 space-y-4">
+              {/* Payment Method Tabs */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  id="tab-custody-pay-scan"
+                  onClick={() => setCustodyPayTab('scan')}
+                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                    custodyPayTab === 'scan'
+                      ? 'border-[#2AA894] bg-[#F8FCFB] shadow-2xs ring-1 ring-[#2AA894]/25'
+                      : 'border-slate-200/80 bg-white hover:border-slate-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                        custodyPayTab === 'scan'
+                          ? 'bg-[#E6F7F2] text-[#1D6C5E]'
+                          : 'bg-slate-100 text-slate-500'
+                      }`}
+                    >
+                      <QrCode className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-800">扫码支付</div>
+                      <div className="text-[11px] text-[#1D6C5E] truncate">支持公司报销</div>
+                    </div>
+                  </div>
+                  <div
+                    className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                      custodyPayTab === 'scan'
+                        ? 'border-[#2AA894] bg-[#2AA894] text-white'
+                        : 'border-slate-300'
+                    }`}
+                  >
+                    {custodyPayTab === 'scan' && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  id="tab-custody-pay-bank"
+                  onClick={() => setCustodyPayTab('bank')}
+                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                    custodyPayTab === 'bank'
+                      ? 'border-[#2AA894] bg-[#F8FCFB] shadow-2xs ring-1 ring-[#2AA894]/25'
+                      : 'border-slate-200/80 bg-white hover:border-slate-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                        custodyPayTab === 'bank'
+                          ? 'bg-[#E6F7F2] text-[#1D6C5E]'
+                          : 'bg-slate-100 text-slate-500'
+                      }`}
+                    >
+                      <Landmark className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-800">银行对公转账</div>
+                      <div className="text-[11px] text-slate-500 truncate">收款账号与备注要求</div>
+                    </div>
+                  </div>
+                  <div
+                    className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                      custodyPayTab === 'bank'
+                        ? 'border-[#2AA894] bg-[#2AA894] text-white'
+                        : 'border-slate-300'
+                    }`}
+                  >
+                    {custodyPayTab === 'bank' && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                  </div>
+                </button>
+              </div>
+
+              {custodyPayTab === 'scan' ? (
+                /* ===== TAB 1: SCAN QR PAYMENT (REIMBURSABLE) ===== */
+                <div className="space-y-4">
+                  {/* Reimbursement Info Banner */}
+                  <div className="p-3 rounded-xl bg-[#F4FBF9] border border-[#2AA894]/30 flex items-start gap-2.5 text-xs">
+                    <Info className="w-4 h-4 text-[#2AA894] shrink-0 mt-0.5" />
+                    <div className="leading-relaxed text-slate-700">
+                      <span className="font-bold text-[#1D6C5E]">扫码支付可通过公司报销：</span>
+                      您可先使用个人微信或支付宝扫码快捷支付，付款完成后平台将提供电子付款回执，并支持开具委托企业抬头的增值税电子发票，方便您直接提交公司财务报销入账。
+                    </div>
+                  </div>
+
+                  {/* Channel Selector & QR Code */}
+                  <div className="rounded-xl bg-slate-50/70 border border-slate-200/80 p-4 flex flex-col items-center text-center space-y-3">
+                    <div className="inline-flex items-center gap-1.5 p-1 rounded-xl bg-white border border-slate-200/80">
+                      <button
+                        type="button"
+                        onClick={() => setCustodyScanChannel('wechat')}
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                          custodyScanChannel === 'wechat'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'text-slate-500 hover:text-slate-800'
+                        }`}
+                      >
+                        微信扫码
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCustodyScanChannel('alipay')}
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                          custodyScanChannel === 'alipay'
+                            ? 'bg-blue-50 text-blue-700'
+                            : 'text-slate-500 hover:text-slate-800'
+                        }`}
+                      >
+                        支付宝扫码
+                      </button>
+                    </div>
+
+                    <div className="w-44 h-44 bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-center relative shadow-2xs">
+                      <QrCode className="w-36 h-36 text-slate-800" />
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 shadow-2xs flex items-center justify-center">
+                          <span
+                            className={`text-xs font-bold ${
+                              custodyScanChannel === 'wechat' ? 'text-emerald-600' : 'text-blue-600'
+                            }`}
+                          >
+                            {custodyScanChannel === 'wechat' ? '微' : '支'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-0.5 tabular-nums">
+                      <div className="text-xl font-black text-[#1D6C5E]">
+                        ¥{formatMoney(finalPrice)}.00
+                      </div>
+                      <p className="text-[11px] text-slate-500">
+                        请打开手机{custodyScanChannel === 'wechat' ? '微信' : '支付宝'}扫描上方二维码付款
+                        <span className="block text-slate-400 mt-0.5">（演示环境可直接点击下方按钮完成）</span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                /* ===== TAB 2: BANK TRANSFER (ACCOUNT INFO + REMARK REQUIREMENT) ===== */
+                <div className="space-y-3.5">
+                  <div className="rounded-xl bg-slate-50/70 border border-slate-200/80 p-4 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
+                      <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                        <Landmark className="w-3.5 h-3.5 text-[#2AA894]" />
+                        <span>对公收款银行账户信息</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleCopyText(
+                            `收款户名：${BANK_RECEIVER.accountName}\n收款账号：${BANK_RECEIVER.accountNo}\n开户银行：${BANK_RECEIVER.bankName}\n联行号：${BANK_RECEIVER.bankCode}\n汇款金额：¥${formatMoney(finalPrice)}.00\n转账备注：${transferRemark}`,
+                            '已复制全部收款账户及备注信息'
+                          )
+                        }
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1D6C5E] bg-white hover:bg-[#E6F7F2] border border-[#2AA894]/35 px-2.5 py-1 rounded-lg cursor-pointer transition-colors"
+                      >
+                        <Copy className="w-3 h-3" />
+                        <span>一键复制全部信息</span>
+                      </button>
+                    </div>
+
+                    <div className="space-y-2 text-xs tabular-nums">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-400 shrink-0">收款户名</span>
+                        <span className="font-semibold text-slate-800 text-right">{BANK_RECEIVER.accountName}</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-400 shrink-0">收款账号</span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-bold text-slate-900 text-sm">
+                            {BANK_RECEIVER.accountNo}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleCopyText(
+                                BANK_RECEIVER.accountNo.replace(/\s+/g, ''),
+                                '已复制收款银行账号'
+                              )
+                            }
+                            className="text-[11px] text-[#2AA894] hover:underline cursor-pointer"
+                          >
+                            复制
+                          </button>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-400 shrink-0">开户银行</span>
+                        <span className="font-medium text-slate-800 text-right">{BANK_RECEIVER.bankName}</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-400 shrink-0">银行联行号</span>
+                        <span className="font-mono font-medium text-slate-800">{BANK_RECEIVER.bankCode}</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70">
+                        <span className="text-slate-400 shrink-0">本次应付金额</span>
+                        <span className="text-base font-black text-[#1D6C5E]">
+                          ¥{formatMoney(finalPrice)}.00
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Crucial Transfer Remark Requirement Box */}
+                  <div className="p-3.5 rounded-xl bg-amber-50/85 border border-amber-200/90 space-y-2 text-xs">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="font-bold text-amber-900 flex items-center gap-1.5">
+                        <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                        <span>转账备注填写要求（请务必准确填写）</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleCopyText(
+                            transferRemark,
+                            '已复制标准转账备注，请粘贴至银行汇款附言栏'
+                          )
+                        }
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-900 bg-white hover:bg-amber-100/70 border border-amber-300 px-2.5 py-1 rounded-lg cursor-pointer transition-colors"
+                      >
+                        <Copy className="w-3 h-3" />
+                        <span>复制备注内容</span>
+                      </button>
+                    </div>
+                    <div className="px-3 py-2 rounded-lg bg-white border border-amber-200/80 font-mono text-xs font-bold text-slate-800 break-all">
+                      {transferRemark}
+                    </div>
+                    <ul className="list-disc pl-4 space-y-1 text-[11px] text-amber-900/90 leading-relaxed">
+                      <li>
+                        汇款时请在网银「附言 / 备注 / 用途」栏准确填写上述<strong>企业全称 + 订单号</strong>（若字数受限，请至少准确填写订单号 <span className="font-mono font-bold">{order.orderNo}</span>）。
+                      </li>
+                      <li>
+                        请勿留空或仅填“服务费 / 托管费”，以免财务无法正确识别认领而延误服务启动；优先建议使用委托企业对公账户付款，若由个人账户代付，备注中务必写明企业全称。
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-end gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowCustodyPayModal(false)}
+                className="px-4 py-2 rounded-full border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-medium cursor-pointer transition-colors"
+              >
+                {isPaid ? '关闭' : '稍后支付'}
+              </button>
+              {!isPaid && (
+                <button
+                  type="button"
+                  id={custodyPayTab === 'scan' ? 'btn-confirm-custody-scan-pay' : 'btn-confirm-custody-bank-pay'}
+                  disabled={isProcessingCustodyPay}
+                  onClick={() =>
+                    handleCustodyCompletePayment(
+                      custodyPayTab === 'scan' ? custodyScanChannel : 'bank'
+                    )
+                  }
+                  className="px-5 py-2 rounded-full bg-[#2AA894] hover:bg-[#1D6C5E] text-white text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                  <span>
+                    {isProcessingCustodyPay
+                      ? custodyPayTab === 'scan'
+                        ? '正在确认支付结果...'
+                        : '正在登记转账信息...'
+                      : custodyPayTab === 'scan'
+                      ? `确认已完成${custodyScanChannel === 'wechat' ? '微信' : '支付宝'}扫码支付`
+                      : '我已完成银行转账，提交核账'}
+                  </span>
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -1603,6 +1670,18 @@ export const AgreementAndPaymentStep: React.FC<AgreementAndPaymentStepProps> = (
                       <p className="sm:col-span-2">
                         <span className="text-slate-400">联系地址：</span>
                         <span className="font-medium text-slate-800">{custodyInfo?.contactAddress || '—'}</span>
+                      </p>
+                      <p>
+                        <span className="text-slate-400">法人姓名：</span>
+                        <span className="font-medium text-slate-800">{custodyInfo?.legalRepName || '—'}</span>
+                      </p>
+                      <p className="tabular-nums">
+                        <span className="text-slate-400">法人手机号：</span>
+                        <span className="font-medium text-slate-800">{custodyInfo?.legalRepPhone || '—'}</span>
+                      </p>
+                      <p className="sm:col-span-2 font-mono tabular-nums">
+                        <span className="text-slate-400 font-sans">法人身份证号：</span>
+                        <span className="font-medium text-slate-800">{custodyInfo?.legalRepIdCard || '—'}</span>
                       </p>
                       <p className="sm:col-span-2 text-[11px] text-slate-400 pt-1.5 mt-0.5 border-t border-slate-200/60">
                         备注：营业执照信息、注册地址、法定代表人信息等，以官方渠道核验结果为准。

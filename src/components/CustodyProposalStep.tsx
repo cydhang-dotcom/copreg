@@ -192,6 +192,20 @@ export const CustodyProposalStep: React.FC<CustodyProposalStepProps> = ({
               <span className="text-slate-400 shrink-0 w-28">联系地址</span>
               <span className="font-medium text-slate-800">{custodyInfo.contactAddress || '未填写'}</span>
             </div>
+            <div className="flex items-start justify-between sm:justify-start gap-2">
+              <span className="text-slate-400 shrink-0 w-28">法人姓名</span>
+              <span className="font-medium text-slate-800">{custodyInfo.legalRepName || '未填写'}</span>
+            </div>
+            <div className="flex items-start justify-between sm:justify-start gap-2">
+              <span className="text-slate-400 shrink-0 w-28">法人手机号</span>
+              <span className="font-medium text-slate-800 tabular-nums">{custodyInfo.legalRepPhone || '未填写'}</span>
+            </div>
+            <div className="flex items-start justify-between sm:justify-start gap-2 sm:col-span-2">
+              <span className="text-slate-400 shrink-0 w-28">法人身份证号</span>
+              <span className="font-mono font-medium text-slate-800 tabular-nums">
+                {custodyInfo.legalRepIdCard || '未填写'}
+              </span>
+            </div>
           </div>
 
           {/* 5 Enterprise Status rows */}
