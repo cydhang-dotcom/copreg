@@ -1051,28 +1051,17 @@ export const AgreementAndPaymentStep: React.FC<AgreementAndPaymentStepProps> = (
                               </button>
                             )}
 
-                            {/* Custody Step 1: Open Payment Modal (Scan QR / Bank Transfer) */}
+                            {/* Custody Step 1: Single Pay Button opening Payment Modal */}
                             {isCustodyPayStep && !isPaid && (
-                              <div className="flex items-center gap-2 shrink-0">
-                                <button
-                                  type="button"
-                                  id="btn-open-custody-scan-modal"
-                                  onClick={() => openCustodyPayModal('scan')}
-                                  className="px-3.5 py-1.5 rounded-xl bg-[#2AA894] hover:bg-[#1D6C5E] text-white font-bold text-xs shadow-sm transition-all cursor-pointer inline-flex items-center gap-1.5 shrink-0"
-                                >
-                                  <QrCode className="w-3.5 h-3.5" />
-                                  <span>扫码支付</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  id="btn-open-custody-bank-modal"
-                                  onClick={() => openCustodyPayModal('bank')}
-                                  className="px-3.5 py-1.5 rounded-xl border border-[#2AA894]/45 bg-[#F2FBF8] hover:bg-[#E4F7F1] text-[#1D6C5E] font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1.5 shrink-0"
-                                >
-                                  <Landmark className="w-3.5 h-3.5" />
-                                  <span>银行对公转账</span>
-                                </button>
-                              </div>
+                              <button
+                                type="button"
+                                id="btn-open-custody-pay-modal"
+                                onClick={() => setShowCustodyPayModal(true)}
+                                className="px-4 py-1.5 rounded-xl bg-[#2AA894] hover:bg-[#1D6C5E] text-white font-bold text-xs shadow-sm transition-all cursor-pointer inline-flex items-center gap-1.5 shrink-0"
+                              >
+                                <CreditCard className="w-3.5 h-3.5" />
+                                <span>立即支付</span>
+                              </button>
                             )}
                             {isCustodyPayStep && isPaid && (
                               <button
